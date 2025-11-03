@@ -1,73 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="theme-switcheroo">
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
-    <title>RECCo Mock TPP – Select Scopes</title>
-    <link rel="stylesheet" href="/static/css/recco.css">
+    <title>Switcheroo – Compare Energy Tariffs</title>
+    <link rel="stylesheet" href="/static/css/switcheroo.css">
 </head>
 <body>
 <header class="header">
     <div class="brand">
-        <span class="logo" style="color:var(--primary)">
-            <img src="/static/images/logo.svg" alt="RECCo Logo">
-        </span>
-        <span class="badge">Mock TPP</span>
+        <img src="/static/images/switcheroo-logo.png" class="logo" alt="Switcheroo logo"/>
+        Switcheroo
     </div>
-    <div class="header-actions"><a class="btn btn-ghost" href="/index.html">Home</a></div>
+    <div class="row">
+        <button id="signin" class="btn primary">Sign in with RECCo</button>
+    </div>
 </header>
 
-<main class="container">
-    <div class="card">
-        <h1 class="page-title">Choose what to access</h1>
-        <p class="subtitle">Select the data you want this TPP to request from <strong>Your Energy Retailer</strong>.</p>
+<div class="container">
+    <div class="card pad-lg">
+        <div class="h1">Compare energy tariffs in your area</div>
+        <p class="subtle">Start with a generic comparison or sign in for a personalised analysis using your consumption readings.</p>
+        <div class="row" style="margin-top:12px">
+            <input id="postcode" class="input" placeholder="Enter your postcode (optional) e.g. M00 5SE">
+            <button id="showTariffs" class="btn ghost">Show tariffs</button>
+            <button id="getPersonalised" class="btn primary">Get personalised comparison</button>
+        </div>
+    </div>
 
-        <div class="row">
-            <div class="col">
-                <h3 class="section">Data to be shared</h3>
-                <div class="checkbox-list">
-                    <label><input type="checkbox" checked disabled> Identity (required)</label>
-                    <label><input type="checkbox" id="opt-customer"> Customer data</label>
-                    <label><input type="checkbox" id="opt-energy"> Energy usage data</label>
-                </div>
-            </div>
+    <div id="tableCard" class="card pad-lg" style="margin-top:16px; display:none;">
+        <div class="h2">Tariffs available</div>
+        <div class="subtle" style="margin-bottom:12px">
+            Based on estimated <strong id="estimatedKwh">2,800 kWh</strong> annual usage
+        </div>
+        <table id="tariffTable">
+            <thead><tr><th>Tariff</th><th>Supplier</th><th>Rate (p/kWh)</th><th>£ (est. annual)</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <div class="subtle" style="margin-top:12px">These are regional estimates without using your personal data. Annual cost includes standing charge of £120.</div>
+    </div>
 
-            <div class="col">
-                <h3 class="section">Scopes to be requested</h3>
-                <div class="copy-wrap">
+    <div class="card pad-lg" style="margin-top:16px;">
+        <details class="tech-slim">
+            <summary>Technical Details — Authorization Request</summary>
+            <div style="margin-top:12px">
+                <div class="h3">Scopes to be requested</div>
+                <div class="copy-wrap" style="position:relative">
                     <button class="btn-mini" id="copyScopes" type="button">Copy</button>
-                    <pre class="code" id="scopesBox">[
-  "openid"
-]</pre>
+                    <pre class="code code-slim" id="scopesBox">["openid", "address", "customer", "readings"]</pre>
                 </div>
 
-                <h3 class="section">Authorization request (FAPI 2.0)</h3>
+                <div class="h3" style="margin-top:16px">Authorization request (FAPI 2.0)</div>
                 <table class="table" id="paramTable">
                     <colgroup><col style="width:42%"><col style="width:58%"></colgroup>
                     <thead><tr><th>Param</th><th>Value</th></tr></thead>
                     <tbody>
-                    <tr><td>response_type</td><td id="p_response_type">code</td></tr>
-                    <tr><td>client_id</td><td id="p_client_id">—</td></tr>
-                    <tr><td>redirect_uri</td><td id="p_redirect_uri">—</td></tr>
-                    <tr><td>scope</td><td id="p_scope">openid</td></tr>
-                    <tr><td>code_challenge_method</td><td id="p_cc_method">S256</td></tr>
-                    <tr><td>code_challenge</td><td id="p_code_challenge">—</td></tr>
-                    <tr><td>state</td><td id="p_state">—</td></tr>
-                    <tr><td>nonce</td><td id="p_nonce">—</td></tr>
+                        <tr><td>response_type</td><td id="p_response_type">code</td></tr>
+                        <tr><td>client_id</td><td id="p_client_id">—</td></tr>
+                        <tr><td>redirect_uri</td><td id="p_redirect_uri">—</td></tr>
+                        <tr><td>scope</td><td id="p_scope">openid address customer readings</td></tr>
+                        <tr><td>code_challenge_method</td><td id="p_cc_method">S256</td></tr>
+                        <tr><td>code_challenge</td><td id="p_code_challenge">—</td></tr>
+                        <tr><td>state</td><td id="p_state">—</td></tr>
+                        <tr><td>nonce</td><td id="p_nonce">—</td></tr>
                     </tbody>
                 </table>
-                <div style="display:flex;gap:12px;margin-top:8px;align-items:center">
-                    <button class="btn" id="copyUrl" type="button">Copy full URL</button>
+                <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+                    <button class="btn secondary" id="copyUrl" type="button">Copy full URL</button>
                     <span class="helper">Full OAuth redirect to Raidiam Connect</span>
                 </div>
             </div>
-        </div>
-
-        <button class="btn" id="authorizeBtn" type="button">Authorize Access</button>
+        </details>
     </div>
-</main>
+</div>
 
-<div class="footer">RECCo TPP Demo</div>
+<details id="logContainer" class="log">
+    <summary class="title" style="cursor:pointer">Log — Switcheroo</summary>
+    <div id="logContent" style="max-height:26vh; overflow:auto; margin-top:6px;"></div>
+</details>
 
 <script src="/static/js/index.js"></script>
 </body>

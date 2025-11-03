@@ -1,72 +1,120 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="theme-switcheroo">
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
-    <title>RECCo Mock TPP – Results</title>
-    <link rel="stylesheet" href="/static/css/recco.css">
+    <title>Switcheroo – Personalised Comparison</title>
+    <link rel="stylesheet" href="/static/css/switcheroo.css">
 </head>
 <body>
 <header class="header">
     <div class="brand">
-        <span class="logo" style="color:var(--primary)">
-            <img src="/static/images/logo.svg" alt="RECCo Logo">
-        </span>
-        <span class="badge">Mock TPP</span>
+        <img src="/static/images/switcheroo-logo.png" class="logo" alt="Switcheroo logo"/>
+        Switcheroo
     </div>
-    <div class="header-actions"><a class="btn btn-ghost" href="/index.html">Home</a></div>
+    <div class="row">
+        <a href="/index.html" class="btn ghost">Home</a>
+        <button id="rerun" class="btn primary">Get comparison</button>
+    </div>
 </header>
 
-<main class="container">
-    <div class="card">
-        <h1 class="page-title">Relying Party Sample App</h1>
-        <p class="subtitle">Access granted via <strong>Raidiam Connect</strong>.</p>
-
-        <div class="row" style="margin-bottom:8px">
-            <label for="providerSel" class="small">Provider</label>
-            <select id="providerSel" class="select" aria-label="Select provider"></select>
-            <span class="helper">
-                Pick a specific provider to fetch data from.
-                <abbr
-                    title="Providers will only appear here if they are authorization servers registered at the directory with both the Energy and Customer APIs registered."
-                > ⓘ</abbr>
-            </span>
-        </div>
-
-        <h3 class="section">GET Endpoints</h3>
-        <div class="row" style="margin-bottom:8px">
-            <button class="btn" id="btnCustomer">GET /customer</button>
-            <button class="btn" id="btnEnergy">GET /energy</button>
-        </div>
-        <pre class="code" id="resultBox" style="min-height:220px"></pre>
-
-        <hr class="sep"/>
-
-        <h3 class="section">Technical</h3>
-        <div class="row stack">
-            <div class="stack-item">
-                <div class="small" style="margin:6px 0">ID Token</div>
-                <div class="copy-area">
-                    <button class="btn btn-ghost copy-btn" id="copyId">Copy</button>
-                    <pre class="code" id="idTokenBox"></pre>
-                </div>
-            </div>
-
-            <div class="stack-item">
-                <div class="small" style="margin:6px 0">Introspection</div>
-                <div class="copy-area">
-                    <button class="btn btn-ghost copy-btn" id="copyIntro">Copy</button>
-                    <pre class="code" id="introspectBox"></pre>
-                </div>
+<!-- One-column layout -->
+<div class="container" style="display:grid;grid-template-columns:1fr;gap:16px;align-items:start;">
+    <div>
+        <!-- Fetching card (shows while discovery runs) -->
+        <div id="fetchCard" class="card pad-lg" style="display:none;align-items:center;justify-content:center;">
+            <div class="h3" style="display:flex;align-items:center;gap:10px;">
+                <span>Fetching info from your provider<span id="dots">…</span></span>
             </div>
         </div>
 
-        <hr class="sep"/>
-        <a class="btn btn-ghost" href="/index.html">Start over</a>
+        <!-- Main results card -->
+        <div class="card pad-lg">
+            <div class="h1" id="welcome">Welcome</div>
+            <div id="address" class="subtle"></div>
+            <div id="mpxnInfo" class="subtle" style="margin-top:8px;display:none;">
+                <strong>Meter Point Reference:</strong> <code id="mpxnDisplay" style="font-family:var(--mono);background:#f3f4f6;padding:2px 6px;border-radius:4px;"></code>
+            </div>
+            <div class="hr"></div>
+
+            <div class="h2">Personalised tariffs</div>
+            <div class="subtle" style="margin-bottom:12px">
+                Based on your actual usage: <strong id="actualKwh">— kWh</strong> over the last 12 months
+            </div>
+            <table id="tariffTable">
+                <thead><tr><th>Tariff</th><th>Supplier</th><th>Rate (p/kWh)</th><th>£ / year</th><th>Select</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <div class="row" style="margin-top:12px;justify-content:space-between;align-items:center">
+                <div id="sourceBadge" class="badge" style="display:none;">
+                    Data fetched from: <strong id="sourceName">—</strong>
+                </div>
+                <button id="switchBtn" class="btn ghost" disabled>SWITCH</button>
+            </div>
+        </div>
+
+        <!-- Analysis card -->
+        <div class="card pad-lg" style="margin-top:16px">
+            <div class="h2">Analysis</div>
+            <p id="analysisText">Calculating best options...</p>
+            <p class="subtle">Cost is only one factor. Others you might consider are: environmental impact, customer service quality, flexibility & energy efficiency programmes.</p>
+        </div>
+
+        <!-- Data source summary -->
+        <details id="sourceDetails" class="source tech-slim" style="margin-top:8px;">
+            <summary>Data source summary</summary>
+            <div class="row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;">
+                <div>
+                    <div class="h3" style="margin:0 0 6px 0;">Used</div>
+                    <ul id="srcUsed" style="margin:0; padding-left:18px;"><li>—</li></ul>
+                </div>
+                <div>
+                    <div class="h3" style="margin:0 0 6px 0;">No data</div>
+                    <ul id="srcNoData" style="margin:0; padding-left:18px;"><li>—</li></ul>
+                </div>
+                <div>
+                    <div class="h3" style="margin:0 0 6px 0;">No response</div>
+                    <ul id="srcNoResp" style="margin:0; padding-left:18px;"><li>—</li></ul>
+                </div>
+            </div>
+        </details>
+
+        <!-- Technical View -->
+        <details class="tech-slim">
+            <summary>Technical view</summary>
+            <div class="h3" style="margin-top:8px">ID Token</div>
+            <pre id="idtoken" class="code code-slim">{}</pre>
+            <div class="h3">Introspection</div>
+            <pre id="intros" class="code code-slim">{}</pre>
+            <div class="h3">/customer</div>
+            <pre id="cust" class="code code-slim">{}</pre>
+            <div class="h3">/readings</div>
+            <pre id="readings" class="code code-slim">[]</pre>
+        </details>
     </div>
-</main>
+</div>
 
-<div class="footer">RECCo TPP Demo</div>
+<!-- Overlay with steps -->
+<div id="overlay" class="overlay">
+    <div class="checklist">
+        <div class="h3">Processing…</div>
+        <ul id="steps">
+            <li><span class="status-dot" id="s1"></span> receive redirect (code, state)</li>
+            <li><span class="status-dot" id="s2"></span> exchange code at /token</li>
+            <li><span class="status-dot" id="s3"></span> validate ID token</li>
+            <li><span class="status-dot" id="s4"></span> introspect access token</li>
+            <li><span class="status-dot" id="s5"></span> fetch /customer</li>
+            <li><span class="status-dot" id="s6"></span> resolve MPxN & fetch /readings</li>
+            <li><span class="status-dot" id="s7"></span> compute annualised tariffs</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Collapsible log -->
+<details id="logContainer" class="log">
+    <summary class="title" style="cursor:pointer">Log — Switcheroo</summary>
+    <div id="logContent" style="max-height:26vh; overflow:auto; margin-top:6px;"></div>
+</details>
 
 <script src="/static/js/api.js"></script>
 </body>

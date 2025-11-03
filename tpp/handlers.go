@@ -55,6 +55,7 @@ func Handler(host string, tppService *TPP) http.Handler {
 	// data APIs (proxy to API service)
 	mux.Handle("GET /api/customer", customerHandler(tppService))
 	mux.Handle("GET /api/energy", energyHandler(tppService))
+	mux.Handle("GET /api/readings", readingsHandler(tppService))
 
 	return corsMiddleware.Handler(secureMiddleware.Handler(mux))
 }
@@ -202,6 +203,38 @@ func energyHandler(tppService *TPP) http.Handler {
 		data, status, err := tppService.Energy(r.Context(), cookie.Value, providerID)
 		if err != nil {
 			slog.ErrorContext(r.Context(), "error while fetching energy data", "error", err)
+			renderError(w, err, http.StatusBadGateway)
+			return
+		}
+		if err := writeJSON(w, data, status); err != nil {
+			slog.ErrorContext(r.Context(), "failed to write JSON response", "error", err)
+		}
+	})
+}
+
+func readingsHandler(tppService *TPP) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		slog.InfoContext(r.Context(), "fetching readings endpoint")
+		cookie, err := r.Cookie(cookieSessionID)
+		if err != nil {
+			slog.ErrorContext(r.Context(), "cookie not found", "error", err)
+			renderError(w, fmt.Errorf("missing session"), http.StatusUnauthorized)
+			return
+		}
+		providerID := r.URL.Query().Get("provider_id")
+		mpxn := r.URL.Query().Get("mpxn")
+		startDate := r.URL.Query().Get("start_date")
+		endDate := r.URL.Query().Get("end_date")
+
+		if mpxn == "" || startDate == "" || endDate == "" {
+			slog.ErrorContext(r.Context(), "missing required parameters")
+			renderError(w, fmt.Errorf("mpxn, start_date, and end_date are required"), http.StatusBadRequest)
+			return
+		}
+
+		data, status, err := tppService.Readings(r.Context(), cookie.Value, providerID, mpxn, startDate, endDate)
+		if err != nil {
+			slog.ErrorContext(r.Context(), "error while fetching readings data", "error", err)
 			renderError(w, err, http.StatusBadGateway)
 			return
 		}

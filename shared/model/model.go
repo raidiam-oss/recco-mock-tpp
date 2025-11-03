@@ -64,6 +64,7 @@ type APIType string
 const (
 	APITypeCustomer APIType = "customer"
 	APITypeEnergy   APIType = "energy"
+	APITypeReadings APIType = "readings"
 )
 
 type Customer struct {
