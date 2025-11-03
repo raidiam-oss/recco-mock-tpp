@@ -27,6 +27,16 @@ func (t *TPP) Energy(ctx context.Context, sessionID, providerID string) (map[str
 	return t.getJSON(ctx, host+"/recco/energy/v1/energy", sessionID)
 }
 
+// Readings fetches energy readings data from the specified provider
+func (t *TPP) Readings(ctx context.Context, sessionID, providerID, mpxn, startDate, endDate string) (map[string]any, int, error) {
+	host, err := t.resolveResourceHost(ctx, providerID, model.APITypeReadings)
+	if err != nil {
+		return nil, 0, err
+	}
+	endpoint := fmt.Sprintf("%s/recco/readings/v1/readings/%s/%s/%s", host, mpxn, startDate, endDate)
+	return t.getJSON(ctx, endpoint, sessionID)
+}
+
 // resolveResourceHost finds the appropriate resource host for a given provider and API type
 func (t *TPP) resolveResourceHost(ctx context.Context, authServerID string, kind model.APIType) (string, error) {
 	authServers := t.Providers.AuthServers()
